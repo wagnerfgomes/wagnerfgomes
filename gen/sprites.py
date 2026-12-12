@@ -6,7 +6,6 @@ from pixfont import path_data
 
 # gerado por portrait.py; sem ele o terminal usa a logo
 PORTRAIT_FILE = Path(__file__).with_name("portrait.txt")
-PORTRAIT_RAMP = ("#1b0b40", "#2f1070", "#4a1795", "#6722c3", "#8a48e0", "#b388ff", "#d9c6ff", "#f4edff")
 
 LOGO = """
 ...........####...........
@@ -80,12 +79,13 @@ def from_grid(grid, palette):
 
 
 def portrait():
-    """Retorna (paths, largura, altura) do retrato, ou da logo enquanto não há foto."""
+    """Retorna (paths, largura, altura) do retrato, ou da logo enquanto não há um."""
     if not PORTRAIT_FILE.exists():
         return paths(logo_pixels()), LOGO_WIDTH, LOGO_HEIGHT
-    grid = PORTRAIT_FILE.read_text().split()
+    colors, *grid = PORTRAIT_FILE.read_text().splitlines()
+    palette = colors.split()
     pixels = (
-        (x, y, PORTRAIT_RAMP[int(tone)])
+        (x, y, palette[int(tone, 16)])
         for y, row in enumerate(grid)
         for x, tone in enumerate(row)
         if tone != "."
