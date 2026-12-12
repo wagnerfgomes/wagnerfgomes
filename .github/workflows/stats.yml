@@ -1,0 +1,42 @@
+name: stats
+
+on:
+  schedule:
+    - cron: "0 6 * * *" # 03:00 em Pernambuco
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["gen/**", ".github/workflows/stats.yml"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: stats
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      # fora do git: o cache detalha linhas por repositório, inclusive privado
+      - uses: actions/cache@v6
+        with:
+          path: gen/loc_cache.json
+          key: loc-${{ github.run_id }}
+          restore-keys: loc-
+      - run: python gen/stats.py
+        env:
+          STATS_TOKEN: ${{ secrets.STATS_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
+      - name: commit
+        run: |
+          git add assets/terminal.svg gen/stats.json
+          git diff --cached --quiet && exit 0
+          git -c user.name="github-actions[bot]" \
+              -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit -m "chore: atualiza stats do perfil"
+          git push
